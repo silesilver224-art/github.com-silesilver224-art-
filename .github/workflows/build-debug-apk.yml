@@ -1,0 +1,75 @@
+name: Build Personally Music Debug APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release-debug-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Ensure debug keystore exists
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
+
+      - name: Run automated tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Stage APK and print checksum
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Personally-Music-debug.apk
+          ls -lh Personally-Music-debug.apk
+          sha256sum Personally-Music-debug.apk
+
+      - name: Upload APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Personally-Music-debug-apk
+          path: Personally-Music-debug.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-debug
+          name: Personally Music (Latest Debug APK)
+          body: |
+            Automatically built from source on GitHub Actions after running all automated unit, Robolectric, and Compose UI tests.
+            Download **Personally-Music-debug.apk** below to install on your Android phone.
+          files: Personally-Music-debug.apk
+          prerelease: true
