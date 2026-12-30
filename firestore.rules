@@ -1,0 +1,108 @@
+rules_version = '2';
+
+// DRAFT security rules for optional Firestore project sync in Personally Music.
+// NOT deployed yet — Firestore has not been enabled on gen-lang-client-0723317549.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function validStr(data, key, maxLen) {
+      return data[key] is string && data[key].size() <= maxLen;
+    }
+
+    function validNonEmptyStr(data, key, maxLen) {
+      return data[key] is string && data[key].size() >= 1 && data[key].size() <= maxLen;
+    }
+
+    function isValidProject(data, userId) {
+      return data.keys().hasAll([
+        'userId',
+        'localProjectId',
+        'songTitle',
+        'artistName',
+        'genre',
+        'subgenre',
+        'mood',
+        'language',
+        'voiceStyle',
+        'description',
+        'lyrics',
+        'songStructure',
+        'musicPrompt',
+        'artworkPrompt',
+        'instruments',
+        'tempoBpm',
+        'generationType',
+        'clientUpdatedAtMs',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId',
+        'localProjectId',
+        'songTitle',
+        'artistName',
+        'genre',
+        'subgenre',
+        'mood',
+        'language',
+        'voiceStyle',
+        'description',
+        'lyrics',
+        'songStructure',
+        'musicPrompt',
+        'artworkPrompt',
+        'instruments',
+        'tempoBpm',
+        'generationType',
+        'clientUpdatedAtMs',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.userId == userId
+      && data.localProjectId is int && data.localProjectId >= 0
+      && validNonEmptyStr(data, 'songTitle', 160)
+      && validNonEmptyStr(data, 'artistName', 160)
+      && validNonEmptyStr(data, 'genre', 80)
+      && validStr(data, 'subgenre', 80)
+      && validNonEmptyStr(data, 'mood', 80)
+      && validNonEmptyStr(data, 'language', 120)
+      && validNonEmptyStr(data, 'voiceStyle', 80)
+      && validStr(data, 'description', 4000)
+      && validStr(data, 'lyrics', 20000)
+      && validStr(data, 'songStructure', 1000)
+      && validStr(data, 'musicPrompt', 4000)
+      && validStr(data, 'artworkPrompt', 4000)
+      && validStr(data, 'instruments', 1000)
+      && data.tempoBpm is int && data.tempoBpm >= 40 && data.tempoBpm <= 220
+      && data.generationType in ['VOCAL', 'INSTRUMENTAL', 'LYRICS_ONLY', 'ARTWORK_ONLY']
+      && data.clientUpdatedAtMs is int && data.clientUpdatedAtMs >= 0
+      && data.createdAt is timestamp && data.createdAt <= request.time
+      && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Per-user isolated music projects (metadata, lyrics, prompts only — no audio binaries)
+    match /users/{userId}/projects/{projectId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId)
+                    && isValidProject(request.resource.data, userId);
+      allow update: if isOwner(userId)
+                    && isValidProject(request.resource.data, userId)
+                    && request.resource.data.userId == resource.data.userId
+                    && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

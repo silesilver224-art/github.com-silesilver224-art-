@@ -1,0 +1,6 @@
+{
+  "name": "Personally Music",
+  "description": "Personal AI music production studio for turning ideas into complete songs, lyrics, prompts, and album artwork.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

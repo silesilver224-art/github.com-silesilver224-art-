@@ -1,0 +1,35 @@
+{
+  "status": "draft_not_deployed",
+  "firebaseProjectId": "gen-lang-client-0723317549",
+  "primaryStorage": "Room (local offline SQLite database — preserved)",
+  "optionalCloudStorage": "Cloud Firestore (not enabled yet)",
+  "collections": [
+    {
+      "path": "/users/{userId}/projects/{projectId}",
+      "ownership": "request.auth.uid == userId",
+      "description": "Per-user music project metadata, lyrics, music prompts, and artwork prompts. Private device audio/image file paths are excluded.",
+      "fields": {
+        "userId": "string (immutable owner UID)",
+        "localProjectId": "int (Room primary key reference)",
+        "songTitle": "string (1..160)",
+        "artistName": "string (1..160)",
+        "genre": "string (1..80)",
+        "subgenre": "string (0..80)",
+        "mood": "string (1..80)",
+        "language": "string (1..120)",
+        "voiceStyle": "string (1..80)",
+        "description": "string (0..4000)",
+        "lyrics": "string (0..20000)",
+        "songStructure": "string (0..1000)",
+        "musicPrompt": "string (0..4000)",
+        "artworkPrompt": "string (0..4000)",
+        "instruments": "string (0..1000)",
+        "tempoBpm": "int (40..220)",
+        "generationType": "enum (VOCAL | INSTRUMENTAL | LYRICS_ONLY | ARTWORK_ONLY)",
+        "clientUpdatedAtMs": "int",
+        "createdAt": "server timestamp (immutable)",
+        "updatedAt": "server timestamp"
+      }
+    }
+  ]
+}
